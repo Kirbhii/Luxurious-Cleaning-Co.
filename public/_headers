@@ -1,0 +1,14 @@
+# Cloudflare Pages headers for the Luxurious Cleaning Co. site.
+#
+# Content-Security-Policy is deliberately NOT set here. The site loads Google
+# Fonts, Unsplash photos, and the PSGC address API from other origins, so a
+# policy written without testing each of them would break images or the
+# province/city dropdown silently. Add CSP once it can be verified in a preview
+# deployment.
+
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
