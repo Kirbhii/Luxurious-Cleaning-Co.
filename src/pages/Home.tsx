@@ -256,7 +256,7 @@ export default function Home() {
   }
 
   return (
-    <div className="pt-16" onClickCapture={handleLandingInteraction}>
+    <div className="pt-16" data-surface="home" onClickCapture={handleLandingInteraction}>
       {authPromptOpen && (
         <div
           className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 px-5 backdrop-blur-sm"
@@ -309,7 +309,7 @@ export default function Home() {
       {/* 100svh, not 100vh: on a phone vh is measured with the browser
           chrome hidden, so a 100vh hero is taller than the screen the user
           can actually see and the bottom edge jumps as the bar collapses. */}
-      <section className="relative min-h-[100svh] flex flex-col">
+      <section className="relative min-h-[100svh] flex flex-col" data-over-photo>
 
         {/* Background photo — cleaners at work, heavily darkened */}
         <div className="absolute inset-0">
@@ -440,6 +440,7 @@ export default function Home() {
                 key={service.name}
                 to="/book"
                 className="group relative overflow-hidden rounded-xl block h-[240px]"
+                data-over-photo
                 style={{
                   backgroundImage: `url(${service.img})`,
                   backgroundSize: 'cover',
@@ -611,7 +612,7 @@ export default function Home() {
                 { tier: 'Gold', bg: 'bg-[#F5A623]', badge: 'text-[#1C1612]', dark: true, perks: ['All Silver', 'Urgent cleans', 'Exclusive services', 'Premium support'] },
               ].map(plan => (
                 <div key={plan.tier} className={`${plan.bg} p-6`}>
-                  <span className={`text-[10px] font-black uppercase tracking-wider mb-4 block ${plan.badge}`}>{plan.tier}</span>
+                  <span data-tier-ink={plan.dark ? undefined : plan.tier.toLowerCase()} className={`text-[10px] font-black uppercase tracking-wider mb-4 block ${plan.badge}`}>{plan.tier}</span>
                   <ul className="space-y-2">
                     {plan.perks.map(p => (
                       <li key={p} className={`flex items-start gap-1.5 text-[11px] leading-tight ${plan.dark ? 'text-[#1C1612]' : 'text-[#C5BEB5]'}`}>
@@ -705,7 +706,7 @@ export default function Home() {
           <div className="grid md:grid-cols-2 overflow-hidden rounded-2xl border border-[#F5A623]/15">
             <div className="relative">
               <img src={IMG.commercial} alt="Commercial cleaning" className="w-full h-full min-h-[300px] object-cover brightness-40" />
-              <div className="absolute inset-0 flex flex-col justify-center px-10">
+              <div className="absolute inset-0 flex flex-col justify-center px-10" data-over-photo>
                 <div className="font-display font-black text-5xl text-white uppercase leading-tight">B2B</div>
                 <div className="font-display font-black text-5xl text-[#F5A623] uppercase leading-tight">Partner</div>
                 <div className="font-display font-black text-5xl text-white uppercase leading-tight">Program</div>
@@ -785,6 +786,7 @@ export default function Home() {
             <Link
               to="/book"
               className="flex items-center gap-2 bg-[#1C1612] hover:bg-[#2A2018] text-[#F5A623] font-black text-xs uppercase tracking-widest px-8 py-4 rounded-lg transition-colors"
+              data-keep-dark
             >
               Book a Service <ArrowRight size={14} />
             </Link>

@@ -546,6 +546,30 @@ html[data-theme='light'] {
 [data-theme='light'] [data-surface='home'] [data-over-photo] [class~="bg-[#0E0C09]"]    { background-color: #0E0C09 !important; }
 [data-theme='light'] [data-surface='home'] [data-over-photo] [class~="bg-[#1E1B16]/90"] { background-color: rgba(30, 27, 22, 0.90) !important; }
 
+/* The service tiles are photographs too — an image under a 50% black wash — so
+   their labels carry the same marker for the same reason. Without it the
+   blanket .text-white rule below turned every tile label near-black and left it
+   sitting on a dark wash.
+
+   The label also turns gold on hover (group-hover:text-[#F5A623]), and the
+   blanket rule is !important, which would outrank that hover and kill it
+   silently. Re-asserted here at the same weight. */
+[data-theme='light'] [data-surface='home'] [data-over-photo] .group:hover [class~="group-hover:text-[#F5A623]"] {
+  color: #F5A623 !important;
+}
+
+/* ── A dark button ON a gold field ───────────────────────────────────────────
+   The final CTA is a gold banner carrying a near-black pill. That pill is
+   bg-[#1C1612] — the very class the card translation above repaints to cream,
+   because everywhere else on this page #1C1612 is a SURFACE. Here it is a
+   button on gold, and flipping it left a gold label on a cream pill (~1.3:1).
+
+   Same story as text-navy-950 and data-over-photo: one class doing two jobs.
+   Marked explicitly, because CSS cannot tell which job a class ended up with.
+   Declared after the translation block so it wins on equal specificity. */
+[data-theme='light'] [data-surface='home'] [data-keep-dark]        { background-color: #1C1612 !important; }
+[data-theme='light'] [data-surface='home'] [data-keep-dark]:hover  { background-color: #2A2018 !important; }
+
 /* ── The hero is NOT re-lit by the theme ──────────────────────────────────────
    There is deliberately no scrim rule here. The hero is a photograph behind a
    dark scrim, and a theme has no business changing how bright a photograph is.
