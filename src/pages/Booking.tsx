@@ -14,11 +14,16 @@ const PROPERTY_TYPES = ['Condo', 'House', 'Townhouse', 'Apartment', 'Office', 'C
 const FREQUENCIES = ['One-time', 'Weekly', 'Bi-weekly', 'Monthly', 'Custom'];
 const FRAGRANCES = ['Lavender', 'Citrus', 'Fresh Linen', 'Eucalyptus', 'Unscented'];
 
-const SERVICE_FIELDS: Record<string, string[]> = {
-  'Post-Construction Cleaning': ['propertyType', 'size', 'specialRequests'],
-  'Office Cleaning': ['propertyType', 'size', 'specialRequests'],
-  'Commercial Cleaning': ['propertyType', 'size', 'specialRequests'],
-};
+/**
+ * Residential defaults, used when a service does count rooms.
+ *
+ * A workplace has no bedrooms, so the form has to be able to say "none"
+ * without pretending the answer is 1. Kept as strings because the <select>
+ * values are strings and the booking row parses them once, on submit.
+ */
+const DEFAULT_BEDROOMS = '2';
+const DEFAULT_BATHROOMS = '1';
+const NO_ROOMS = '0';
 
 type Step = 'service' | 'details' | 'preferences' | 'confirm';
 const STEPS: Step[] = ['service', 'details', 'preferences', 'confirm'];
@@ -43,17 +48,22 @@ export default function Booking() {
   const memberDiscount = memberTier ? TIER_DISCOUNT[memberTier] : 0;
   const isGold = memberTier === 'gold';
 
+  // A service can arrive in the URL (/book?service=Office%20Cleaning), in which
+  // case selectService() never runs — so the property type is seeded here too.
+  // Otherwise the form said "Auto-selected from service" over an empty Select.
+  const serviceFromUrl = searchParams.get('service') || '';
+
   const [form, setForm] = useState({
-    service: searchParams.get('service') || '',
+    service: serviceFromUrl,
     name: user?.name || '',
     email: user?.email || '',
     phone: user?.phone || '',
     address: '',
     city: '',
     barangay: '',
-    propertyType: '',
-    bedrooms: '2',
-    bathrooms: '1',
+    propertyType: serviceInfo(serviceFromUrl)?.propertyType || '',
+    bedrooms: DEFAULT_BEDROOMS,
+    bathrooms: DEFAULT_BATHROOMS,
     size: '',
     date: '',
     time: '09:00',
@@ -95,6 +105,29 @@ export default function Booking() {
   const isGoldOnlyService = GOLD_ONLY_SERVICES.includes(form.service);
   const canBookGoldService = !isGoldOnlyService || isGold;
 
+  /**
+   * Does this service have bedrooms to count?
+   *
+   * Declared on the service itself (ServiceInfo.rooms) so the form never has to
+   * keep its own list of "commercial" names. Unknown service — the empty
+   * initial state — falls back to yes, which is the residential default and
+   * keeps the field visible until the customer has picked something.
+   */
+  const showRooms = serviceInfo(form.service)?.rooms !== false;
+
+  // A service that does not count rooms must not carry a room count — not in
+  // the form, and therefore not in the saved booking. This also covers arriving
+  // from a direct link (/book?service=Office%20Cleaning), where selectService()
+  // never runs and the residential defaults would otherwise survive.
+  useEffect(() => {
+    if (showRooms) return;
+    setForm(f =>
+      f.bedrooms === NO_ROOMS && f.bathrooms === NO_ROOMS
+        ? f
+        : { ...f, bedrooms: NO_ROOMS, bathrooms: NO_ROOMS }
+    );
+  }, [showRooms]);
+
   function set(key: string, val: string) {
     setForm(f => ({ ...f, [key]: val }));
   }
@@ -102,7 +135,16 @@ export default function Booking() {
   /** Picking a service auto-fills the matching property type (still editable). */
   function selectService(name: string) {
     const info = serviceInfo(name);
-    setForm(f => ({ ...f, service: name, propertyType: info ? info.propertyType : f.propertyType }));
+    setForm(f => {
+      const next = { ...f, service: name, propertyType: info ? info.propertyType : f.propertyType };
+      // Switching back from a workplace to a home has to give the room selects
+      // something sensible to show; they were zeroed, not left blank.
+      if (info && info.rooms !== false && f.bedrooms === NO_ROOMS && f.bathrooms === NO_ROOMS) {
+        next.bedrooms = DEFAULT_BEDROOMS;
+        next.bathrooms = DEFAULT_BATHROOMS;
+      }
+      return next;
+    });
   }
 
   const [location, setLocation] = useState<LocationValue>(EMPTY_LOCATION);
@@ -395,7 +437,12 @@ export default function Booking() {
                 <input required value={form.address} onChange={e => set('address', e.target.value)} className="w-full bg-navy-800 border border-gold-400/15 rounded-lg px-4 py-2.5 text-sm text-cream-100 focus:outline-none focus:border-gold-400/40" placeholder="123 Main St, Unit 4" />
               </div>
               <LocationSelect value={location} onChange={handleLocation} required tone="navy800" />
-              <div className="grid md:grid-cols-4 gap-4">
+              {/* Room counts only for services that have rooms. An office
+                  booking asking "how many bedrooms?" is a question with no true
+                  answer, so the two selects are dropped rather than offered as
+                  0 and 0 — and the row reflows to two columns so Property Type
+                  and Size do not sit in half an empty row. */}
+              <div className={`grid gap-4 ${showRooms ? 'md:grid-cols-4' : 'md:grid-cols-2'}`}>
                 <div>
                   <label className="block text-xs text-cream-300 mb-1.5">Property Type *</label>
                   <select required value={form.propertyType} onChange={e => set('propertyType', e.target.value)} className="w-full bg-navy-800 border border-gold-400/15 rounded-lg px-4 py-2.5 text-sm text-cream-100 focus:outline-none focus:border-gold-400/40">
@@ -404,18 +451,22 @@ export default function Booking() {
                   </select>
                   <p className="text-[11px] text-cream-300/50 mt-1">Auto-selected from service — change if needed.</p>
                 </div>
-                <div>
-                  <label className="block text-xs text-cream-300 mb-1.5">Bedrooms</label>
-                  <select value={form.bedrooms} onChange={e => set('bedrooms', e.target.value)} className="w-full bg-navy-800 border border-gold-400/15 rounded-lg px-4 py-2.5 text-sm text-cream-100 focus:outline-none focus:border-gold-400/40">
-                    {['1', '2', '3', '4', '5', '5+'].map(n => <option key={n} value={n}>{n}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs text-cream-300 mb-1.5">Bathrooms</label>
-                  <select value={form.bathrooms} onChange={e => set('bathrooms', e.target.value)} className="w-full bg-navy-800 border border-gold-400/15 rounded-lg px-4 py-2.5 text-sm text-cream-100 focus:outline-none focus:border-gold-400/40">
-                    {['1', '2', '3', '4', '5+'].map(n => <option key={n} value={n}>{n}</option>)}
-                  </select>
-                </div>
+                {showRooms && (
+                  <>
+                    <div>
+                      <label className="block text-xs text-cream-300 mb-1.5">Bedrooms</label>
+                      <select value={form.bedrooms} onChange={e => set('bedrooms', e.target.value)} className="w-full bg-navy-800 border border-gold-400/15 rounded-lg px-4 py-2.5 text-sm text-cream-100 focus:outline-none focus:border-gold-400/40">
+                        {['1', '2', '3', '4', '5', '5+'].map(n => <option key={n} value={n}>{n}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs text-cream-300 mb-1.5">Bathrooms</label>
+                      <select value={form.bathrooms} onChange={e => set('bathrooms', e.target.value)} className="w-full bg-navy-800 border border-gold-400/15 rounded-lg px-4 py-2.5 text-sm text-cream-100 focus:outline-none focus:border-gold-400/40">
+                        {['1', '2', '3', '4', '5+'].map(n => <option key={n} value={n}>{n}</option>)}
+                      </select>
+                    </div>
+                  </>
+                )}
                 <div>
                   <label className="block text-xs text-cream-300 mb-1.5">Approx. Size</label>
                   <input value={form.size} onChange={e => set('size', e.target.value)} placeholder="e.g. 1,200 sq ft" className="w-full bg-navy-800 border border-gold-400/15 rounded-lg px-4 py-2.5 text-sm text-cream-100 focus:outline-none focus:border-gold-400/40" />
@@ -520,7 +571,7 @@ export default function Booking() {
                 })() },
                 { label: 'Date & Time', value: `${new Date(form.date + 'T00:00:00').toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} at ${parseInt(form.time) > 12 ? `${parseInt(form.time) - 12}:00 PM` : `${parseInt(form.time)}:00 AM`}` },
                 { label: 'Address', value: `${form.address}, ${form.city}` },
-                { label: 'Property', value: `${form.propertyType} · ${form.bedrooms} bed / ${form.bathrooms} bath${form.size ? ` · ${form.size}` : ''}` },
+                { label: 'Property', value: `${form.propertyType}${showRooms ? ` · ${form.bedrooms} bed / ${form.bathrooms} bath` : ''}${form.size ? ` · ${form.size}` : ''}` },
                 { label: 'Frequency', value: form.frequency },
                 { label: 'Fragrance', value: form.fragrance },
                 ...(memberTier ? [{ label: 'Member rate', value: `${TIER_NAMES[memberTier]} — ${memberDiscount}% off auto-applied`} ] : []),

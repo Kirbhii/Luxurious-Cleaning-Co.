@@ -297,7 +297,7 @@ function JobCard({ booking, customerName, customerEmail, customerPhone }: { book
           </div>
           <div>
             <div className="text-xs text-cream-300/70 mb-0.5">Property</div>
-            <div className="text-cream-100">{booking.propertyType} · {booking.bedrooms}b/{booking.bathrooms}b</div>
+            <div className="text-cream-100">{booking.propertyType}{booking.bedrooms > 0 ? ` · ${booking.bedrooms}b/${booking.bathrooms}b` : ''}</div>
           </div>
           <div className="col-span-2">
             <div className="text-xs text-cream-300/70 mb-0.5">Address</div>

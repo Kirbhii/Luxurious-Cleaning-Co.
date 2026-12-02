@@ -121,14 +121,21 @@ export default function BookingReviewModal({
                 <span className="text-cream-300/70">Address:</span>
                 <p className="text-cream-100">{booking.address}, {booking.city}</p>
               </div>
-              <div>
-                <span className="text-cream-300/70">Bedrooms:</span>
-                <p className="text-cream-100">{booking.bedrooms}</p>
-              </div>
-              <div>
-                <span className="text-cream-300/70">Bathrooms:</span>
-                <p className="text-cream-100">{booking.bathrooms}</p>
-              </div>
+              {/* A workplace booking has no bedrooms, and the row stores 0
+                  rather than a guess — so the two rows are dropped instead of
+                  printing "Bedrooms: 0" at the customer. */}
+              {booking.bedrooms > 0 && (
+                <div>
+                  <span className="text-cream-300/70">Bedrooms:</span>
+                  <p className="text-cream-100">{booking.bedrooms}</p>
+                </div>
+              )}
+              {booking.bathrooms > 0 && (
+                <div>
+                  <span className="text-cream-300/70">Bathrooms:</span>
+                  <p className="text-cream-100">{booking.bathrooms}</p>
+                </div>
+              )}
               {booking.size && (
                 <div className="col-span-2">
                   <span className="text-cream-300/70">Size:</span>

@@ -89,6 +89,18 @@ export interface ServiceInfo {
   price: number;
   /** Property type auto-selected when this service is picked (still editable). */
   propertyType: string;
+  /**
+   * Whether a bedroom/bathroom count means anything for this service.
+   *
+   * Absent means yes — every residential job is priced and staffed partly on
+   * how many rooms it has. An office has none, so asking for a bedroom count
+   * produced bookings that read "Office · 2 bed / 1 bath": a number the crew
+   * could not act on and the customer never meant to give.
+   *
+   * The rule lives here, next to the service, rather than in the form, so a
+   * service added later gets the right behaviour by declaring it once.
+   */
+  rooms?: boolean;
   goldOnly?: boolean;
 }
 
@@ -97,11 +109,11 @@ export const SERVICE_CATALOG: ServiceInfo[] = [
   { name: 'Residential Cleaning', description: 'Routine whole-home upkeep — bedrooms, baths, kitchen, and living areas.', price: 1500, propertyType: 'House' },
   { name: 'Deep Cleaning', description: 'Intensive top-to-bottom detail — grout, appliances, baseboards, and more.', price: 2800, propertyType: 'House' },
   { name: 'Move-In / Move-Out Cleaning', description: 'Empty-unit reset for turnover — inside cabinets, appliances, and fixtures.', price: 3200, propertyType: 'Apartment' },
-  { name: 'Post-Construction Cleaning', description: 'Dust, debris, and residue removal after renovation or build-out.', price: 4500, propertyType: 'Commercial' },
-  { name: 'Commercial Cleaning', description: 'Scheduled upkeep for retail, showroom, and commercial premises.', price: 5000, propertyType: 'Commercial' },
+  { name: 'Post-Construction Cleaning', description: 'Dust, debris, and residue removal after renovation or build-out.', price: 4500, propertyType: 'Commercial', rooms: false },
+  { name: 'Commercial Cleaning', description: 'Scheduled upkeep for retail, showroom, and commercial premises.', price: 5000, propertyType: 'Commercial', rooms: false },
   { name: 'Condo Cleaning', description: 'Condo-unit refresh tailored to tower living and compact layouts.', price: 1800, propertyType: 'Condo' },
-  { name: 'Office Cleaning', description: 'Workplace cleaning — desks, meeting rooms, pantry, and restrooms.', price: 3500, propertyType: 'Office' },
-  { name: 'Specialized Cleaning', description: 'Targeted jobs — upholstery, windows, or custom checklists.', price: 2500, propertyType: 'Other' },
+  { name: 'Office Cleaning', description: 'Workplace cleaning — desks, meeting rooms, pantry, and restrooms.', price: 3500, propertyType: 'Office', rooms: false },
+  { name: 'Specialized Cleaning', description: 'Targeted jobs — upholstery, windows, or custom checklists.', price: 2500, propertyType: 'Other', rooms: false },
   { name: 'Signature Deep Clean', description: 'Gold-exclusive premium detail with senior crew and scent finishing.', price: 4200, propertyType: 'House', goldOnly: true },
   { name: 'Premium Concierge Cleaning', description: 'Gold-exclusive white-glove service with priority scheduling.', price: 5500, propertyType: 'Condo', goldOnly: true },
 ];
